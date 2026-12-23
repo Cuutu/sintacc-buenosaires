@@ -7,11 +7,11 @@ import {
   resolveTopSinGlutenRedirect,
 } from "@/lib/seo/canonical-redirects"
 import { LANDING_VARIANT_SEGMENT } from "@/lib/seo/landing-variants"
-import { SLUG_REDIRECTS_PATH, createSlugRedirectLookup } from "@/lib/seo/place-slug-redirects"
+import { SLUG_REDIRECTS_PATH, createSlugRedirectLookup, internalOrigin } from "@/lib/seo/place-slug-redirects"
 
 const PLACE_PATTERN = /^\/lugar\/([^/]+)$/
 const findPlaceSlugRedirect = createSlugRedirectLookup(async (origin, signal) => {
-  const res = await fetch(`${origin}${SLUG_REDIRECTS_PATH}`, { signal })
+  const res = await fetch(`${internalOrigin(origin)}${SLUG_REDIRECTS_PATH}`, { signal })
   if (!res.ok) throw new Error(`redirects ${res.status}`)
   return res.json()
 })

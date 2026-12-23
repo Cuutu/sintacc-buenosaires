@@ -13,6 +13,14 @@ export const SLUG_REDIRECTS_PATH = "/api/places/redirects"
 const FRESH_MS = 60_000
 const TIMEOUT_MS = 1500
 
+/**
+ * Origen para que la app se consulte a sí misma. Detrás de Caddy, nextUrl.origin es
+ * https://localhost:3000 (toma X-Forwarded-Proto), pero ahí la app solo habla http.
+ */
+export function internalOrigin(origin: string): string {
+  return origin.replace(/^https:\/\/(localhost|127\.0\.0\.1|\[::1\])(?=:|$)/, "http://$1")
+}
+
 /** Mapa a partir de los lugares publicados. Un slug en uso nunca redirige. */
 export function buildSlugRedirects(
   places: { slug?: string | null; previousSlugs?: string[] | null }[],

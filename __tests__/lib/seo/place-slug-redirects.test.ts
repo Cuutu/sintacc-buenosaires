@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import { NextRequest } from "next/server"
-import { buildSlugRedirects, createSlugRedirectLookup } from "@/lib/seo/place-slug-redirects"
+import { buildSlugRedirects, createSlugRedirectLookup, internalOrigin } from "@/lib/seo/place-slug-redirects"
 
 describe("buildSlugRedirects", () => {
   it("lleva cada slug viejo al actual y nunca tapa una ficha viva", () => {
@@ -15,6 +15,15 @@ describe("buildSlugRedirects", () => {
       "rapanui-acf": "rapanui-recoleta",
       "rapanui-viejo": "rapanui-recoleta",
     })
+  })
+})
+
+describe("internalOrigin", () => {
+  it("detrás del proxy usa http con la propia app y no toca otros hosts", () => {
+    expect(internalOrigin("https://localhost:3000")).toBe("http://localhost:3000")
+    expect(internalOrigin("http://localhost:3000")).toBe("http://localhost:3000")
+    expect(internalOrigin("https://www.celimap.com.ar")).toBe("https://www.celimap.com.ar")
+    expect(internalOrigin("https://localhost.ejemplo.com")).toBe("https://localhost.ejemplo.com")
   })
 })
 
