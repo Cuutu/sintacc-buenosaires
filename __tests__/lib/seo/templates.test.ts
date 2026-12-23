@@ -215,7 +215,9 @@ describe("P1 copy: Argentina, categorías nacionales y spokes", () => {
 
   it("otras ciudades/categorías no heredan copy CABA ni La Plata", () => {
     expect(getCategoryTitle(cordoba, "panaderias")).toBe("Panaderías sin gluten en Córdoba")
-    expect(getCategoryTitle(ba, "panaderias")).toBe("Panaderías sin gluten en Buenos Aires")
+    // Las de CABA dicen "sin TACC" y "CABA": reciben las visitas de /provincia/caba/<categoría>.
+    expect(getCategoryTitle(ba, "panaderias")).toBe("Panaderías sin TACC en CABA (Buenos Aires)")
+    expect(getCategoryTitle(ba, "heladerias")).toBe("Heladerías sin TACC en CABA (Buenos Aires)")
     const mendoza = getCityBySlug("mendoza")!
     expect(getCategoryTitle(mendoza, "restaurantes")).toBe("Restaurantes sin gluten en Mendoza")
     expect(getCategoryH1(mendoza, "restaurantes")).toBe(getCategoryTitle(mendoza, "restaurantes"))

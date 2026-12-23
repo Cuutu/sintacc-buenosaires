@@ -103,7 +103,19 @@ const CITY_SPOKE_COPY: Record<string, Record<string, SpokeCopy>> = {
 
 function getSpokeCopy(city: City | null, categorySlug: string): SpokeCopy | undefined {
   if (!city) return NATIONAL_SPOKE_COPY[categorySlug]
-  return CITY_SPOKE_COPY[city.slug]?.[categorySlug]
+  return CITY_SPOKE_COPY[city.slug]?.[categorySlug] ?? (city.slug === "buenos-aires" ? cabaSpokeCopy(categorySlug) : undefined)
+}
+
+/** Resto de las categorías de CABA: "sin TACC" y "CABA", como las busca la gente. */
+function cabaSpokeCopy(categorySlug: string): SpokeCopy | undefined {
+  const cat = getCategoryBySlug(categorySlug)
+  if (!cat) return undefined
+  const name = cat.slug === "otros" ? "Otros lugares" : cat.name
+  return {
+    title: `${name} sin TACC en CABA (Buenos Aires)`,
+    h1: `${name} sin TACC en CABA`,
+    description: `${name} con opciones sin TACC en CABA. Fichas, horarios y mapa colaborativo CeliMap para celíacos en Buenos Aires.`,
+  }
 }
 
 export function getCityH1(city: City, stats?: CityStatsLike): string {
@@ -197,14 +209,10 @@ export function getCategoryIntro(
   if (!city && NATIONAL_SPOKE_COPY[categorySlug]) {
     return `${total} ${catName} con opciones sin TACC en Argentina según datos de CeliMap. Filtrá por ciudad; confirmá siempre en el local.`
   }
-  if (city?.slug === "buenos-aires" && (categorySlug === "restaurantes" || categorySlug === "cafes")) {
+  if (city?.slug === "buenos-aires") {
     return `${total} ${catName} con opciones sin TACC en la Ciudad de Buenos Aires, según datos de CeliMap. Confirmá siempre en el local.`
   }
-  if (
-    city &&
-    CITY_SPOKE_COPY[city.slug]?.[categorySlug] &&
-    city.slug !== "buenos-aires"
-  ) {
+  if (city && CITY_SPOKE_COPY[city.slug]?.[categorySlug]) {
     return `${total} ${catName} con opciones sin TACC en ${city.name}, según datos de CeliMap. Confirmá siempre en el local.`
   }
   if (city) {
@@ -218,11 +226,9 @@ export function getCityCategoryNavLabel(
   categorySlug: string,
   fallback: string
 ): string {
-  const spoke = CITY_SPOKE_COPY[citySlug]?.[categorySlug]
+  const spoke =
+    CITY_SPOKE_COPY[citySlug]?.[categorySlug] ?? (citySlug === "buenos-aires" ? cabaSpokeCopy(categorySlug) : undefined)
   if (spoke) return spoke.h1
-  if (citySlug === "buenos-aires" && categorySlug === "panaderias") {
-    return "Panaderías sin TACC en CABA"
-  }
   return fallback
 }
 

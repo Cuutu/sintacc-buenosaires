@@ -97,6 +97,12 @@ const nextConfig = {
       { source: "/lista", destination: "/listas", permanent: true },
       { source: "/lista/:id", destination: "/listas/:id", permanent: true },
       // Huérfana SSG: canonical ya era /sin-gluten/:ciudad/:cat. Pretty /{cat}-sin-gluten/{ciudad} ya 301 en middleware.
+      // Mismos lugares que la ciudad: queda una sola página por categoría (lib/seo/province-category-path.ts).
+      {
+        source: "/sin-gluten/provincia/caba/:categorySlug(restaurantes|panaderias|cafes|heladerias|tiendas|bares|otros)",
+        destination: "/sin-gluten/buenos-aires/:categorySlug",
+        permanent: true,
+      },
       { source: "/categoria/:category/:ciudadSlug", destination: "/sin-gluten/:ciudadSlug/:category", permanent: true },
     ];
   },

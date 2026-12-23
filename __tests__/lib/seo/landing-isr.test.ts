@@ -4,8 +4,8 @@
 import { readFileSync, existsSync } from "fs"
 import path from "path"
 import { NextRequest } from "next/server"
-
-
+import { CATEGORIES } from "@/lib/seo/cities"
+import { provinceCategoryPath } from "@/lib/seo/province-category-path"
 import { parsePageParam } from "@/lib/seo/landing-variants"
 
 const root = path.join(__dirname, "../../..")
@@ -94,6 +94,20 @@ describe("rewrites de next.config.js", () => {
     )
     expect(resolve(rules, "/sin-gluten/provincia/cordoba/restaurantes", [])).toBeUndefined()
     expect(resolve(rules, "/sin-gluten/provincia/cordoba/filtrado", ["page"])).toBeUndefined()
+  })
+
+  it("las categorías de provincia/caba redirigen a la ciudad, todas y sin cadena", async () => {
+    const config = require("../../../next.config.js")
+    const redirects = (await config.redirects()) as { source: string; destination: string; permanent: boolean }[]
+    const match = (p: string) => redirects.filter((r) => pathToRegexp(r.source).test(p))
+    for (const { slug } of CATEGORIES) {
+      const [rule] = match(`/sin-gluten/provincia/caba/${slug}`)
+      expect(rule).toMatchObject({ destination: "/sin-gluten/buenos-aires/:categorySlug", permanent: true })
+      expect(match(`/sin-gluten/buenos-aires/${slug}`)).toEqual([])
+      expect(provinceCategoryPath("caba", slug)).toBe(`/sin-gluten/buenos-aires/${slug}`)
+    }
+    expect(match("/sin-gluten/provincia/caba")).toEqual([])
+    expect(match("/sin-gluten/provincia/cordoba/cafes")).toEqual([])
   })
 
   it("no toca las páginas de provincia", async () => {
