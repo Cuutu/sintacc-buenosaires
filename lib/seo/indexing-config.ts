@@ -20,6 +20,8 @@ export const INDEXING_THRESHOLDS = {
   cityPoorMaxPlaces: 2,
   /** Ciudad + categoría: mínimo general. */
   cityCategoryMinPlaces: 2,
+  /** Barrio con página propia: mínimo de lugares. */
+  barrioMinPlaces: 10,
   /** Provincia: mínimo de lugares. */
   provinceMinPlaces: 5,
   /** Provincia: mínimo de localidades distintas. */

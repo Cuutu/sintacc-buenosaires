@@ -3,6 +3,7 @@ import { PlaceCard } from "@/components/place-card"
 import { RepeatedNamesProvider } from "@/components/places/BranchName"
 import type { PlaceSEO } from "@/lib/seo/places"
 import { placeSeoToCardPlace } from "@/lib/seo/place-for-card"
+import { neighborhoodHref } from "@/lib/seo/barrios"
 import { CATEGORIES } from "@/lib/seo/cities"
 import { getCityCategoryNavLabel } from "@/lib/seo/templates"
 import { CategoryIcon } from "@/components/seo/CategoryIcon"
@@ -69,7 +70,7 @@ export function PlaceListWithFilters({
             {topNeighborhoods.map((n) => (
               <Link
                 key={n.name}
-                href={`${basePath}/${citySlug}?barrio=${encodeURIComponent(n.name)}`}
+                href={neighborhoodHref(citySlug, n.name)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted/50 hover:bg-muted text-sm"
               >
                 {n.name} ({n.count})

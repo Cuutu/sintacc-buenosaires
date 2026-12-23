@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { neighborhoodHref } from "@/lib/seo/barrios"
 import { Button } from "@/components/ui/button"
 import type { City } from "@/lib/seo/cities"
 import { getCityCategoryNavLabel } from "@/lib/seo/templates"
@@ -102,7 +103,7 @@ export function CityPageExtras({
             {stats.neighborhoods.map((n) => (
               <li key={n.name}>
                 <Link
-                  href={`/sin-gluten/${city.slug}?barrio=${encodeURIComponent(n.name)}`}
+                  href={neighborhoodHref(city.slug, n.name)}
                   className="text-primary hover:underline"
                 >
                   {n.name} ({n.count})

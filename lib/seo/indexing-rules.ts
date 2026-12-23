@@ -76,6 +76,11 @@ export function decideCityCategoryIndexing(
   return "index"
 }
 
+/** Barrio con página propia (lib/seo/barrios.ts) */
+export function decideBarrioPageIndexing(totalPlaces: number): IndexingDecision {
+  return totalPlaces >= INDEXING_THRESHOLDS.barrioMinPlaces ? "index" : "noindex"
+}
+
 /** Lista pública: privada siempre noindex; pública con pocos lugares → noindex */
 export function decidePublicListIndexing(opts: {
   isPublic: boolean

@@ -2,6 +2,7 @@ import React from "react"
 import { notFound } from "next/navigation"
 import { Metadata } from "next"
 import Link from "next/link"
+import { neighborhoodHref } from "@/lib/seo/barrios"
 import { getCityBySlug } from "@/lib/seo/cities"
 import { getTopPlaces, getTopNeighborhoods } from "@/lib/seo/places"
 import { getTopRankingTitle, getTopRankingDescription } from "@/lib/seo/templates"
@@ -80,7 +81,7 @@ export default async function TopSinGlutenPage({
             {topNeighborhoods.map((n) => (
               <Link
                 key={n.name}
-                href={`/sin-gluten/${ciudadSlug}?barrio=${encodeURIComponent(n.name)}`}
+                href={neighborhoodHref(ciudadSlug, n.name)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted/50 hover:bg-muted text-sm"
               >
                 {n.name} ({n.count})

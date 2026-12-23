@@ -2,9 +2,12 @@ import type { MetadataRoute } from "next"
 import { CITIES, CATEGORIES, CATEGORY_SLUG_TO_TYPE } from "./cities"
 import { PROVINCES } from "./provinces"
 import { provinceCategoriesLiveInCity } from "./province-category-path"
+import { BARRIO_PAGES, barrioPagePath } from "./barrios"
+import { foldLocality } from "@/lib/locality-name"
 import { isArgentinaPlace } from "./argentina-place"
 import { placeMatchesCanonicalCity } from "./city-place-match"
 import {
+  decideBarrioPageIndexing,
   isProvincePageIndexable,
   isProvinceCategoryIndexable,
   isCityPageIndexable,
@@ -100,6 +103,22 @@ export function buildSeoPages(base: string, places: SitemapPlace[]): MetadataRou
           priority: 0.8,
         })
       }
+    }
+  }
+
+  for (const barrio of BARRIO_PAGES) {
+    const city = CITIES.find((c) => c.slug === barrio.citySlug)
+    if (!city) continue
+    const barrioPlaces = places.filter(
+      (p) => placeMatchesCanonicalCity(p, city) && foldLocality(p.neighborhood ?? "") === foldLocality(barrio.name)
+    )
+    if (decideBarrioPageIndexing(barrioPlaces.length) === "index") {
+      pages.push({
+        url: `${base}${barrioPagePath(barrio)}`,
+        lastModified: maxUpdatedAt(barrioPlaces) ?? undefined,
+        changeFrequency: "weekly",
+        priority: 0.8,
+      })
     }
   }
 

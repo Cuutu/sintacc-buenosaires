@@ -57,6 +57,7 @@ export function revalidateVenturePages() {
 export const SEO_LANDING_ROUTES = [
   "/sin-gluten/[ciudadSlug]",
   "/sin-gluten/[ciudadSlug]/[categoriaSlug]",
+  "/sin-gluten/[ciudadSlug]/barrio/[barrioSlug]",
   "/sin-gluten/provincia/[provinceSlug]",
   "/sin-gluten/provincia/[provinceSlug]/[categorySlug]",
   "/categoria/[category]",

@@ -210,6 +210,22 @@ async function loadPlacesByCityAndCategory(
 
 export const getPlacesByCityAndCategory = cache(loadPlacesByCityAndCategory)
 
+/** Tope de una página de barrio: el más grande (Palermo) tiene unos 100. */
+const BARRIO_LIMIT = 200
+
+/** Todos los lugares de un barrio con página propia (lib/seo/barrios.ts), los 100% primero. */
+async function loadPlacesByBarrio(citySlug: string, barrioName: string): Promise<PlaceSEO[]> {
+  const city = getCityBySlug(citySlug)
+  if (!city || !(await connectSeoDb())) return []
+  const query = {
+    ...canonicalCityPlaceFilter(city),
+    neighborhood: { $regex: `^${escapeRegexLiteral(barrioName)}$`, $options: "i" },
+  }
+  return sortDedicatedThenRating(await enrichPlacesWithStats(await findDedicatedFirst(query, 0, BARRIO_LIMIT)))
+}
+
+export const getPlacesByBarrio = cache(loadPlacesByBarrio)
+
 /** Campos que pide el puntaje de calidad (lib/place-quality): livianos, sin el documento entero. */
 const QUALITY_PROJECTION = {
   name: 1,
