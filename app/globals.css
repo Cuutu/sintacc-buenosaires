@@ -2,6 +2,24 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Fuentes de reserva con las medidas de Nunito y Fraunces: el texto no salta cuando carga la real. */
+@font-face {
+  font-family: "Nunito Fallback";
+  src: local("Arial");
+  ascent-override: 99.71%;
+  descent-override: 34.82%;
+  line-gap-override: 0%;
+  size-adjust: 101.39%;
+}
+@font-face {
+  font-family: "Fraunces Fallback";
+  src: local("Times New Roman");
+  ascent-override: 84.71%;
+  descent-override: 22.09%;
+  line-gap-override: 0%;
+  size-adjust: 115.45%;
+}
+
 @layer base {
   :root {
     /* —— Primitive brand tokens —— */

@@ -15,9 +15,9 @@ const config = {
   prefix: "",
   theme: {
     fontFamily: {
-      sans: ["var(--font-nunito)", "system-ui", "sans-serif"],
-      serif: ["var(--font-fraunces)", "Georgia", "serif"],
-      display: ["var(--font-nunito)", "system-ui", "sans-serif"],
+      sans: ["var(--font-nunito-ext)", "var(--font-nunito)", "Nunito Fallback", "system-ui", "sans-serif"],
+      serif: ["var(--font-fraunces)", "Fraunces Fallback", "Georgia", "serif"],
+      display: ["var(--font-nunito-ext)", "var(--font-nunito)", "Nunito Fallback", "system-ui", "sans-serif"],
     },
     container: {
       center: true,
