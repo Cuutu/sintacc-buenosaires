@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { provinceCategoryPath } from "@/lib/seo/province-category-path"
 import { CategoryIcon } from "@/components/seo/CategoryIcon"
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs"
 import { ProvincialMapEmbed } from "@/components/seo/ProvincialMapEmbed"
@@ -102,7 +103,7 @@ export function ProvincePageContent({ data }: ProvincePageContentProps) {
             {categories.map((cat) => (
               <Link
                 key={cat.slug}
-                href={`/sin-gluten/provincia/${province.slug}/${cat.slug}`}
+                href={provinceCategoryPath(province.slug, cat.slug)}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary text-sm font-medium transition-colors"
               >
                 <CategoryIcon category={cat.slug} />

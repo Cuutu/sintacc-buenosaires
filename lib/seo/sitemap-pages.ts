@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next"
 import { CITIES, CATEGORIES, CATEGORY_SLUG_TO_TYPE } from "./cities"
 import { PROVINCES } from "./provinces"
+import { provinceCategoriesLiveInCity } from "./province-category-path"
 import { isArgentinaPlace } from "./argentina-place"
 import { placeMatchesCanonicalCity } from "./city-place-match"
 import {
@@ -60,6 +61,8 @@ export function buildSeoPages(base: string, places: SitemapPlace[]): MetadataRou
         changeFrequency: "weekly",
         priority: 0.84,
       })
+      // Las de CABA redirigen a la ciudad: van más abajo, con las ciudades.
+      if (provinceCategoriesLiveInCity(province.slug)) continue
       for (const cat of CATEGORIES) {
         const type = CATEGORY_SLUG_TO_TYPE[cat.slug]
         const catPlaces = provincePlaces.filter((p) => placeHasType(p, type))

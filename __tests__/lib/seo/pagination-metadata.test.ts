@@ -8,6 +8,10 @@
 jest.mock("react", () => ({ ...jest.requireActual("react"), cache: <T,>(fn: T) => fn }))
 jest.mock("@/lib/mongodb", () => ({ __esModule: true, default: jest.fn() }))
 jest.mock("@/lib/seo/places", () => ({
+  PER_PAGE: 24,
+  getPlacesByProvinceSlug: jest.fn(async () => ({ places: [], total: 330 })),
+  getProvinceLocalities: jest.fn(async () => []),
+  getProvinceLastUpdated: jest.fn(async () => null),
   getPlacesByCity: jest.fn(async () => ({ places: [], total: 240, pages: 10 })),
   getPlacesByCityAndCategory: jest.fn(async () => ({ places: [], total: 120, pages: 5 })),
   getPlacesByCategory: jest.fn(async () => ({ places: [], total: 900, pages: 38 })),
@@ -20,6 +24,7 @@ jest.mock("@/lib/seo/places", () => ({
 import { cityLandingMetadata } from "@/app/sin-gluten/[ciudadSlug]/city-landing"
 import { categoryLandingMetadata } from "@/app/sin-gluten/[ciudadSlug]/[categoriaSlug]/category-landing"
 import { nationalCategoryMetadata } from "@/app/categoria/[category]/national-category-landing"
+import { provinceCategoryMetadata } from "@/app/sin-gluten/provincia/[provinceSlug]/[categorySlug]/province-category-landing"
 import { getBaseUrl } from "@/lib/base-url"
 
 const BASE = getBaseUrl()
@@ -71,6 +76,25 @@ describe("ciudad + categoría", () => {
     const meta = await categoryLandingMetadata("buenos-aires", "restaurantes", 1)
     expect(meta.alternates?.canonical).toBe(`${BASE}/sin-gluten/buenos-aires/restaurantes`)
     expect(meta.robots).toBeUndefined()
+  })
+})
+
+describe("provincia + categoría", () => {
+  const url = `${BASE}/sin-gluten/provincia/buenos-aires/restaurantes`
+
+  it("página 1 limpia; ?page=14 (la última) con canónica propia", async () => {
+    const first = await provinceCategoryMetadata("buenos-aires", "restaurantes", 1)
+    expect(first.alternates?.canonical).toBe(url)
+    expect(first.robots).toBeUndefined()
+    const last = await provinceCategoryMetadata("buenos-aires", "restaurantes", 14, true)
+    expect(last.alternates?.canonical).toBe(`${url}?page=14`)
+    expect(last.robots).toBeUndefined()
+    expect(String(last.title)).toMatch(/– página 14$/)
+  })
+
+  it("?page=1 y fuera de rango: noindex", async () => {
+    expect((await provinceCategoryMetadata("buenos-aires", "restaurantes", 1, true)).robots).toEqual(NOINDEX)
+    expect((await provinceCategoryMetadata("buenos-aires", "restaurantes", 15, true)).robots).toEqual(NOINDEX)
   })
 })
 

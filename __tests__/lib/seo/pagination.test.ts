@@ -69,6 +69,7 @@ describe("landings: ?page=N indexable con canónica propia", () => {
     "app/sin-gluten/[ciudadSlug]/city-landing.tsx",
     "app/sin-gluten/[ciudadSlug]/[categoriaSlug]/category-landing.tsx",
     "app/categoria/[category]/national-category-landing.tsx",
+    "app/sin-gluten/provincia/[provinceSlug]/[categorySlug]/province-category-landing.tsx",
   ]
 
   it.each(LANDINGS)("%s usa los helpers y no pone noindex por page > 1", (rel) => {

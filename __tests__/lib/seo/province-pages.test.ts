@@ -142,9 +142,19 @@ describe("lib/seo/province-pages", () => {
   })
 
   it("getProvinceCategoryPageData compone datos de categoría", async () => {
-    const data = await getProvinceCategoryPageData("cordoba", "restaurantes")
+    const data = await getProvinceCategoryPageData("cordoba", "restaurantes", 1)
     expect(data.province.slug).toBe("cordoba")
     expect(data.categorySlug).toBe("restaurantes")
     expect(data.total).toBe(2) // 2 restaurantes de cordoba
+    expect(data.pages).toBe(1)
+  })
+
+  it("todas las páginas juntas dan todos los lugares, sin repetir", async () => {
+    const ids: string[] = []
+    for (const page of [1, 2, 3, 4]) {
+      ids.push(...(await getPlacesByProvinceSlug("cordoba", { limit: 1, page })).places.map((p) => p._id))
+    }
+    expect(new Set(ids).size).toBe(4)
+    expect((await getPlacesByProvinceSlug("cordoba", { limit: 1, page: 5 })).places).toEqual([])
   })
 })

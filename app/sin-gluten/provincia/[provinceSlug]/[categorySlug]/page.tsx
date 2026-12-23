@@ -1,74 +1,28 @@
-import { notFound } from "next/navigation"
-import { Metadata } from "next"
-import { getProvinceBySlug } from "@/lib/seo/provinces"
-import { getProvinceCategoryPageData } from "@/lib/seo/province-pages"
-import { getProvinceCategoryTitle, getProvinceCategoryDescription } from "@/lib/seo/templates"
-import { decideProvinceCategoryIndexing } from "@/lib/seo/indexing-rules"
-import { isValidCategorySlug, CATEGORIES } from "@/lib/seo/cities"
-import { ProvinceCategoryPageContent } from "@/components/seo/ProvinceCategoryPageContent"
-import { getBaseUrl } from "@/lib/base-url"
-import { OG_IMAGE } from "@/lib/seo/og"
+import type { Metadata } from "next"
+import { CATEGORIES } from "@/lib/seo/cities"
+import { PROVINCES } from "@/lib/seo/provinces"
+import { provinceCategoriesLiveInCity } from "@/lib/seo/province-category-path"
+import { ProvinceCategoryLanding, provinceCategoryMetadata } from "./province-category-landing"
 
-const BASE_URL = getBaseUrl()
-
+// Estática con ISR: página 1. ?page= lo atiende ./filtrado (rewrite en
+// next.config.js), así esta no lee searchParams y no pasa a dinámica.
 export const dynamicParams = true
 export const revalidate = 3600
 
 export async function generateStaticParams() {
-  const { PROVINCES } = await import("@/lib/seo/provinces")
-  const params: { provinceSlug: string; categorySlug: string }[] = []
-  for (const p of PROVINCES) {
-    for (const cat of CATEGORIES) {
-      params.push({ provinceSlug: p.slug, categorySlug: cat.slug })
-    }
-  }
-  return params
+  return PROVINCES.filter((p) => !provinceCategoriesLiveInCity(p.slug)).flatMap((p) =>
+    CATEGORIES.map((cat) => ({ provinceSlug: p.slug, categorySlug: cat.slug }))
+  )
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ provinceSlug: string; categorySlug: string }>
-}): Promise<Metadata> {
+type Props = { params: Promise<{ provinceSlug: string; categorySlug: string }> }
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { provinceSlug, categorySlug } = await params
-  const province = getProvinceBySlug(provinceSlug)
-  if (!province || !isValidCategorySlug(categorySlug)) return { title: "No encontrado" }
-
-  const data = await getProvinceCategoryPageData(provinceSlug, categorySlug)
-  const decision = decideProvinceCategoryIndexing(data.total)
-  const canonical = `${BASE_URL}/sin-gluten/provincia/${provinceSlug}/${categorySlug}`
-
-  if (decision === "not_found") {
-    return { title: "No encontrado", robots: { index: false, follow: true } }
-  }
-
-  return {
-    title: getProvinceCategoryTitle(province, categorySlug),
-    description: getProvinceCategoryDescription(province, categorySlug, data.total),
-    ...(decision === "noindex" ? { robots: { index: false, follow: true } } : {}),
-    alternates: { canonical },
-    openGraph: {
-      title: getProvinceCategoryTitle(province, categorySlug),
-      description: getProvinceCategoryDescription(province, categorySlug, data.total),
-      url: canonical,
-      type: "website",
-      images: [OG_IMAGE],
-    },
-  }
+  return provinceCategoryMetadata(provinceSlug, categorySlug, 1)
 }
 
-export default async function ProvinceCategoryPage({
-  params,
-}: {
-  params: Promise<{ provinceSlug: string; categorySlug: string }>
-}) {
+export default async function ProvinceCategoryPage({ params }: Props) {
   const { provinceSlug, categorySlug } = await params
-  const province = getProvinceBySlug(provinceSlug)
-  if (!province || !isValidCategorySlug(categorySlug)) notFound()
-
-  const data = await getProvinceCategoryPageData(provinceSlug, categorySlug)
-  const decision = decideProvinceCategoryIndexing(data.total)
-  if (decision === "not_found") notFound()
-
-  return <ProvinceCategoryPageContent data={data} />
+  return <ProvinceCategoryLanding provinceSlug={provinceSlug} categorySlug={categorySlug} page={1} />
 }

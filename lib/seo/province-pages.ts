@@ -1,6 +1,7 @@
 import { cache } from "react"
 import { getProvinceBySlug, type ProvinceConfig } from "./provinces"
 import {
+  PER_PAGE,
   getPlacesByProvinceSlug,
   getProvinceCounts,
   getProvinceLocalities,
@@ -46,8 +47,11 @@ export type ProvincePageData = {
 export type ProvinceCategoryPageData = {
   province: ProvinceConfig
   categorySlug: string
+  /** Los lugares de esta página; `total` son todos. */
   places: PlaceSEO[]
   total: number
+  page: number
+  pages: number
   localities: ProvinceLocalities[]
   lastUpdated: Date | null
 }
@@ -110,7 +114,8 @@ export const getProvincePageData = cache(loadProvincePageData)
 
 async function loadProvinceCategoryPageData(
   provinceSlug: string,
-  categorySlug: string
+  categorySlug: string,
+  page: number
 ): Promise<ProvinceCategoryPageData> {
   const province = getProvinceBySlug(provinceSlug)
   if (!province) {
@@ -119,14 +124,16 @@ async function loadProvinceCategoryPageData(
       categorySlug,
       places: [],
       total: 0,
+      page,
+      pages: 0,
       localities: [],
       lastUpdated: null,
     }
   }
 
   const [{ places, total }, localities, lastUpdated] = await Promise.all([
-    getPlacesByProvinceSlug(provinceSlug, { categorySlug, limit: 200 }),
-    getProvinceLocalities(provinceSlug),
+    getPlacesByProvinceSlug(provinceSlug, { categorySlug, limit: PER_PAGE, page }),
+    getProvinceLocalities(provinceSlug, categorySlug),
     getProvinceLastUpdated(provinceSlug),
   ])
 
@@ -135,6 +142,8 @@ async function loadProvinceCategoryPageData(
     categorySlug,
     places,
     total,
+    page,
+    pages: Math.ceil(total / PER_PAGE),
     localities,
     lastUpdated,
   }

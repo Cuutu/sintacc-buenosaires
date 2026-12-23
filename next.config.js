@@ -117,6 +117,11 @@ const nextConfig = {
           "/sin-gluten/:ciudadSlug/:categoriaSlug/filtrado",
           ["page"]
         ),
+        ...variant(
+          "/sin-gluten/provincia/:provinceSlug/:categorySlug((?!filtrado$)[^/]+)",
+          "/sin-gluten/provincia/:provinceSlug/:categorySlug/filtrado",
+          ["page"]
+        ),
       ],
     }
   },

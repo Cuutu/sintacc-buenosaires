@@ -5,13 +5,15 @@ import { ProvinceCategoryPageJsonLd } from "@/components/seo/ProvinceCategoryPag
 import type { ProvinceCategoryPageData } from "@/lib/seo/province-pages"
 import { getProvinceCategoryH1, getProvinceCategoryDescription } from "@/lib/seo/templates"
 import { getCategoryBySlug } from "@/lib/seo/cities"
+import { provinceCategoryPath } from "@/lib/seo/province-category-path"
+import { Pagination } from "@/components/seo/Pagination"
 
 interface ProvinceCategoryPageContentProps {
   data: ProvinceCategoryPageData
 }
 
 export function ProvinceCategoryPageContent({ data }: ProvinceCategoryPageContentProps) {
-  const { province, categorySlug, places, total, localities } = data
+  const { province, categorySlug, places, total, page, pages, localities } = data
   const cat = getCategoryBySlug(categorySlug)
   const catName = cat?.name ?? categorySlug
 
@@ -56,6 +58,13 @@ export function ProvinceCategoryPageContent({ data }: ProvinceCategoryPageConten
             <ProvincialPlaceCard key={place._id} place={place} provinceSlug={province.slug} />
           ))}
         </div>
+        {pages > 1 && (
+          <Pagination
+            currentPage={page}
+            totalPages={pages}
+            basePath={provinceCategoryPath(province.slug, categorySlug)}
+          />
+        )}
       </section>
 
       {/* Enlaces relacionados */}

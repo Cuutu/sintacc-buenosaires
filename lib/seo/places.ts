@@ -19,7 +19,7 @@ import { escapeRegexLiteral } from "@/lib/chat/regex"
 import { sortByPlaceQuality } from "@/lib/place-quality"
 import { displayableNeighborhoods } from "@/lib/place-location-display"
 
-const PER_PAGE = 24
+export const PER_PAGE = 24
 
 /** Barrios que se muestran por ciudad, y cuántos se piden para descartar los mal cargados. */
 const TOP_NEIGHBORHOODS = 10
@@ -311,7 +311,7 @@ const TYPES_PRODUCTORES = ["other"]
  */
 export async function getPlacesByProvinceSlug(
   provinceSlug: string,
-  options?: { categorySlug?: string; limit?: number }
+  options?: { categorySlug?: string; limit?: number; page?: number }
 ): Promise<{ places: PlaceSEO[]; total: number }> {
   const province = getProvinceBySlug(provinceSlug)
   if (!province) return { places: [], total: 0 }
@@ -322,8 +322,9 @@ export async function getPlacesByProvinceSlug(
   if (type) query.$or = [{ type }, { types: type }]
 
   const limit = options?.limit ?? 200
+  const skip = ((options?.page ?? 1) - 1) * limit
   const [places, total] = await Promise.all([
-    findDedicatedFirst(query, 0, limit),
+    findDedicatedFirst(query, skip, limit),
     Place.countDocuments(query),
   ])
 
@@ -340,14 +341,15 @@ export async function getPlacesByProvinceSlug(
   return { places: unique, total }
 }
 
-/** Agrupa localidades de una provincia con conteo y citySlug cuando existe página de ciudad */
-export async function getProvinceLocalities(provinceSlug: string): Promise<{ name: string; slug: string; count: number; citySlug?: string }[]> {
+/** Localidades de una provincia (o de una de sus categorías) con conteo y citySlug cuando existe página de ciudad */
+export async function getProvinceLocalities(provinceSlug: string, categorySlug?: string): Promise<{ name: string; slug: string; count: number; citySlug?: string }[]> {
   const province = getProvinceBySlug(provinceSlug)
   if (!province) return []
   if (!(await connectSeoDb())) return []
 
+  const type = categorySlug ? CATEGORY_SLUG_TO_TYPE[categorySlug] : undefined
   const agg = await Place.aggregate([
-    { $match: { status: "approved", province: provinceSlug } },
+    { $match: { status: "approved", province: provinceSlug, ...(type ? { $or: [{ type }, { types: type }] } : {}) } },
     { $group: { _id: "$locality", count: { $sum: 1 } } },
     { $sort: { count: -1 } },
   ])

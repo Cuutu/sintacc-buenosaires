@@ -4,6 +4,8 @@
 import { readFileSync, existsSync } from "fs"
 import path from "path"
 import { NextRequest } from "next/server"
+
+
 import { parsePageParam } from "@/lib/seo/landing-variants"
 
 const root = path.join(__dirname, "../../..")
@@ -19,6 +21,10 @@ const LANDINGS = [
   {
     page: "app/sin-gluten/[ciudadSlug]/[categoriaSlug]/page.tsx",
     variant: "app/sin-gluten/[ciudadSlug]/[categoriaSlug]/filtrado/page.tsx",
+  },
+  {
+    page: "app/sin-gluten/provincia/[provinceSlug]/[categorySlug]/page.tsx",
+    variant: "app/sin-gluten/provincia/[provinceSlug]/[categorySlug]/filtrado/page.tsx",
   },
   { page: "app/categoria/[category]/page.tsx", variant: "app/categoria/[category]/filtrado/page.tsx" },
 ]
@@ -79,6 +85,15 @@ describe("rewrites de next.config.js", () => {
     expect(resolve(rules, "/sin-gluten/cordoba/restaurantes", ["page"])?.destination).toBe(
       "/sin-gluten/:ciudadSlug/:categoriaSlug/filtrado"
     )
+  })
+
+  it("?page= de provincia + categoría va a /filtrado", async () => {
+    const rules = await loadRewrites()
+    expect(resolve(rules, "/sin-gluten/provincia/cordoba/restaurantes", ["page"])?.destination).toBe(
+      "/sin-gluten/provincia/:provinceSlug/:categorySlug/filtrado"
+    )
+    expect(resolve(rules, "/sin-gluten/provincia/cordoba/restaurantes", [])).toBeUndefined()
+    expect(resolve(rules, "/sin-gluten/provincia/cordoba/filtrado", ["page"])).toBeUndefined()
   })
 
   it("no toca las páginas de provincia", async () => {
