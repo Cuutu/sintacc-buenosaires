@@ -14,6 +14,7 @@ import { isDraftGuidePreviewEnv } from "@/lib/seo/guide-access"
 import { getCityBySlug } from "@/lib/seo/cities"
 import { CELIMAP_NAME, CELIMAP_SAFETY_DISCLAIMER } from "@/lib/seo/brand"
 import { getBaseUrl } from "@/lib/base-url"
+import { OG_IMAGE } from "@/lib/seo/og"
 import { TrackPageView } from "@/components/analytics/TrackPageView"
 import { authOptions } from "@/lib/auth"
 
@@ -56,6 +57,8 @@ export async function generateMetadata({
 
   const canonical = `${BASE_URL}/guias/${guide.slug}`
   const robots = decisionToRobots(decideGuideIndexing(guide.status))
+  // Sin foto propia, la imagen general: si no, WhatsApp y las redes muestran el link pelado.
+  const image = guide.image ? { url: guide.image } : OG_IMAGE
 
   return {
     title: guide.title,
@@ -70,12 +73,13 @@ export async function generateMetadata({
       publishedTime: guide.publishedAt,
       modifiedTime: guide.updatedAt,
       authors: [guide.author],
-      ...(guide.image ? { images: [{ url: guide.image }] } : {}),
+      images: [image],
     },
     twitter: {
       card: "summary_large_image",
       title: `${guide.title} | ${CELIMAP_NAME}`,
       description: guide.summary,
+      images: [image.url],
     },
   }
 }

@@ -50,4 +50,10 @@ describe("og:image en todas las páginas", () => {
       expect(block).toMatch(/images\s*:/)
     }
   })
+
+  it("las guías sin foto propia usan la imagen general", () => {
+    const src = readFileSync(path.join(root, "app/guias/[slug]/page.tsx"), "utf8")
+    expect(src).toContain("guide.image ? { url: guide.image } : OG_IMAGE")
+    expect(src).toContain("images: [image.url]")
+  })
 })
