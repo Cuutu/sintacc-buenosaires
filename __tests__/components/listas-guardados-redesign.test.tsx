@@ -175,7 +175,7 @@ describe("Guardados y el detalle de una lista", () => {
   })
 
   it("/listas/[id]: migas sin 'Volver a guardados', 3 columnas y datos sin '·' colgando", () => {
-    const page = read("app/listas/[id]/page.tsx")
+    const page = read("components/lists/ListDetail.tsx")
     expect(page).not.toContain("Volver a guardados")
     expect(page).not.toContain("Volver a listas")
     expect(page).toContain("<Breadcrumbs")
