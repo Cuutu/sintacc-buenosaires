@@ -13,18 +13,55 @@ type CityStatsLike = {
   gfOptions: number
 }
 
-const LA_PLATA_HUB_TITLE = "Lugares sin TACC en La Plata: mapa y guía"
-const LA_PLATA_HUB_H1 = "Lugares sin TACC en La Plata"
-const LA_PLATA_HUB_DESCRIPTION =
-  "Encontrá restaurantes, panaderías y cafés con opciones sin TACC en La Plata. Mapa colaborativo CeliMap para celíacos."
+type CityHubCopy = {
+  h1: string
+  title: (total: number) => string
+  description: (s: CityStatsLike) => string
+}
 
-const CORDOBA_HUB_TITLE = "Dónde comer sin TACC en Córdoba: mapa y guía"
-const CORDOBA_HUB_H1 = "Dónde comer sin TACC en Córdoba"
-const CORDOBA_HUB_DESCRIPTION =
-  "Encontrá restaurantes, panaderías y cafés con opciones sin TACC en Córdoba. Mapa colaborativo CeliMap para celíacos."
+/** "18 figuran como 100% sin TACC y 25 con opciones" (solo lo que haya). */
+function classificationPhrase({ dedicatedGf, gfOptions }: CityStatsLike): string {
+  const parts: string[] = []
+  if (dedicatedGf > 0) parts.push(`${dedicatedGf} ${dedicatedGf === 1 ? "figura" : "figuran"} como 100% sin TACC`)
+  if (gfOptions > 0) parts.push(`${gfOptions} con opciones`)
+  return parts.length > 0 ? `: ${parts.join(" y ")}` : ""
+}
 
-const BUENOS_AIRES_HUB_DESCRIPTION =
-  "Encontrá lugares con opciones sin TACC en Buenos Aires / CABA: restaurantes, panaderías y cafés. Mapa colaborativo CeliMap."
+const placesCount = (n: number) => `${n} ${n === 1 ? "lugar" : "lugares"}`
+
+/**
+ * PRUEBA (22/12/2026): títulos con el número de lugares en las tres ciudades con más
+ * visitas. Son absolutos (sin " | CeliMap"): ver isAbsoluteCityTitle.
+ */
+const CITY_HUB_COPY: Record<string, CityHubCopy> = {
+  "la-plata": {
+    h1: "Lugares sin TACC en La Plata",
+    title: (n) => `Dónde comer sin TACC en La Plata: ${placesCount(n)} en el mapa`,
+    description: (s) =>
+      `${placesCount(s.total)} sin TACC en La Plata, City Bell y Gonnet${classificationPhrase(s)}. Restaurantes, panaderías, pizzas y cafés.`,
+  },
+  "buenos-aires": {
+    h1: "Dónde comer sin TACC en CABA",
+    title: (n) => `Dónde comer sin TACC en CABA: ${placesCount(n)} por barrio`,
+    description: (s) =>
+      `${placesCount(s.total)} sin TACC en la Ciudad de Buenos Aires${classificationPhrase(s)}. Buscá en Palermo, Caballito, Belgrano y más barrios.`,
+  },
+  cordoba: {
+    h1: "Dónde comer sin TACC en Córdoba capital",
+    title: (n) => `Dónde comer sin TACC en Córdoba capital: ${placesCount(n)}`,
+    description: (s) =>
+      `${placesCount(s.total)} sin TACC en Córdoba capital${classificationPhrase(s)}. Panaderías, restaurantes, cafés y tiendas en el mapa.`,
+  },
+}
+
+function getCityHubCopy(city: City, stats?: CityStatsLike): CityHubCopy | undefined {
+  return stats && stats.total > 0 ? CITY_HUB_COPY[city.slug] : undefined
+}
+
+/** ¿El título de la ciudad va sin la marca? (solo las tres de la prueba) */
+export function isAbsoluteCityTitle(city: City, stats?: CityStatsLike): boolean {
+  return Boolean(getCityHubCopy(city, stats))
+}
 
 type SpokeCopy = { title: string; h1: string; description: string }
 
@@ -119,18 +156,12 @@ function cabaSpokeCopy(categorySlug: string): SpokeCopy | undefined {
 }
 
 export function getCityH1(city: City, stats?: CityStatsLike): string {
-  if (city.slug === "la-plata") return LA_PLATA_HUB_H1
-  if (city.slug === "cordoba") return CORDOBA_HUB_H1
-  return getCityTitle(city, stats)
+  return CITY_HUB_COPY[city.slug]?.h1 ?? getCityTitle(city, stats)
 }
 
 export function getCityTitle(city: City, stats?: CityStatsLike): string {
-  if (city.slug === "la-plata" && stats && stats.total > 0) {
-    return LA_PLATA_HUB_TITLE
-  }
-  if (city.slug === "cordoba" && stats && stats.total > 0) {
-    return CORDOBA_HUB_TITLE
-  }
+  const hub = getCityHubCopy(city, stats)
+  if (hub && stats) return hub.title(stats.total)
   if (!stats || stats.total === 0) {
     return `Lugares sin TACC en ${city.name} — Guía para celíacos`
   }
@@ -140,15 +171,8 @@ export function getCityTitle(city: City, stats?: CityStatsLike): string {
 }
 
 export function getCityDescription(city: City, stats?: CityStatsLike): string {
-  if (city.slug === "la-plata" && stats && stats.total > 0) {
-    return LA_PLATA_HUB_DESCRIPTION
-  }
-  if (city.slug === "cordoba" && stats && stats.total > 0) {
-    return CORDOBA_HUB_DESCRIPTION
-  }
-  if (city.slug === "buenos-aires" && stats && stats.total > 0) {
-    return BUENOS_AIRES_HUB_DESCRIPTION
-  }
+  const hub = getCityHubCopy(city, stats)
+  if (hub && stats) return hub.description(stats)
   if (!stats || stats.total === 0) {
     return `Todavía no hay lugares aprobados para mostrar en ${city.name}. CeliMap es un mapa colaborativo: cuando la comunidad cargue opciones sin TACC, van a aparecer acá.`
   }

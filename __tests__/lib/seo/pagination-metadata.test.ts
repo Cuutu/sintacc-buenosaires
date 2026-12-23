@@ -28,6 +28,8 @@ import { provinceCategoryMetadata } from "@/app/sin-gluten/provincia/[provinceSl
 import { getBaseUrl } from "@/lib/base-url"
 
 const BASE = getBaseUrl()
+/** Las tres ciudades de la prueba usan título absoluto (sin la marca). */
+const titleText = (t: unknown) => (typeof t === "string" ? t : (t as { absolute: string }).absolute)
 const NOINDEX = { index: false, follow: true }
 
 describe("ciudad", () => {
@@ -35,7 +37,7 @@ describe("ciudad", () => {
     const meta = await cityLandingMetadata("cordoba", 1)
     expect(meta.alternates?.canonical).toBe(`${BASE}/sin-gluten/cordoba`)
     expect(meta.robots).toBeUndefined()
-    expect(String(meta.title)).not.toMatch(/página/)
+    expect(meta.title).toEqual({ absolute: "Dónde comer sin TACC en Córdoba capital: 240 lugares" })
   })
 
   it("?page=3 (variante): canónica propia, indexable y título con la página", async () => {
@@ -43,7 +45,7 @@ describe("ciudad", () => {
     expect(meta.alternates?.canonical).toBe(`${BASE}/sin-gluten/cordoba?page=3`)
     expect(meta.openGraph?.url).toBe(`${BASE}/sin-gluten/cordoba?page=3`)
     expect(meta.robots).toBeUndefined()
-    expect(String(meta.title)).toMatch(/– página 3$/)
+    expect(titleText(meta.title)).toMatch(/– página 3$/)
   })
 
   it("?page=1 explícito: noindex con la canónica limpia", async () => {

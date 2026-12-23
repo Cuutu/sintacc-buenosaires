@@ -11,6 +11,7 @@ import {
 } from "@/lib/seo/places"
 import {
   getCityTitle,
+  isAbsoluteCityTitle,
   getCityDescription,
   getCityH1,
   getCityCategoryNavLabel,
@@ -57,7 +58,7 @@ function getCityMapHref(citySlug: string): string {
 const HUB_SPOKE_SLUGS: Record<string, string[]> = {
   "la-plata": ["restaurantes", "panaderias", "cafes"],
   "buenos-aires": ["restaurantes", "panaderias", "cafes"],
-  cordoba: ["restaurantes", "cafes"],
+  cordoba: ["restaurantes", "panaderias", "cafes"],
 }
 
 function CityHubIntro({
@@ -168,7 +169,7 @@ export async function cityLandingMetadata(
     (variant && page === 1 ? { index: false, follow: true } : undefined)
 
   return {
-    title,
+    title: isAbsoluteCityTitle(city, stats) ? { absolute: title } : title,
     description,
     ...(robots ? { robots } : {}),
     alternates: { canonical },

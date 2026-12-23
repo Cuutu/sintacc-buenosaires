@@ -15,6 +15,7 @@ const PUBLIC_COPY_FILES = [
   "app/mapa-para-celiacos/page.tsx",
   "components/seo/MapLandingPage.tsx",
   "lib/seo/templates.ts",
+  "lib/seo/pilot-titles.ts",
   "lib/seo/ciudades-data.ts",
   "app/sin-gluten-argentina/page.tsx",
   "components/seo/ArgentinaLandingJsonLd.tsx",

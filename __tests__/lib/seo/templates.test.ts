@@ -2,6 +2,7 @@ import { CATEGORIES, CITIES, getCityBySlug } from "@/lib/seo/cities"
 import { getProvinceBySlug } from "@/lib/seo/provinces"
 import {
   getCityTitle,
+  isAbsoluteCityTitle,
   getCityDescription,
   getCityH1,
   getCategoryTitle,
@@ -22,16 +23,17 @@ const cordoba = getCityBySlug("cordoba")!
 describe("getCityTitle / getCityDescription", () => {
   const laPlataLive = { total: 8, dedicatedGf: 6, gfOptions: 2 }
 
-  it("La Plata hub: title CTR sin marca (layout agrega | CeliMap); H1 corto; description pedida", () => {
+  it("La Plata hub: título y descripción con los números cargados; H1 corto", () => {
     const title = getCityTitle(laPlata, laPlataLive)
     const description = getCityDescription(laPlata, laPlataLive)
     const h1 = getCityH1(laPlata, laPlataLive)
-    expect(title).toBe("Lugares sin TACC en La Plata: mapa y guía")
+    expect(title).toBe("Dónde comer sin TACC en La Plata: 8 lugares en el mapa")
+    expect(isAbsoluteCityTitle(laPlata, laPlataLive)).toBe(true)
     expect(h1).toBe("Lugares sin TACC en La Plata")
     expect(title).not.toContain("| CeliMap")
     expect(title.length).toBeLessThanOrEqual(60)
     expect(description).toBe(
-      "Encontrá restaurantes, panaderías y cafés con opciones sin TACC en La Plata. Mapa colaborativo CeliMap para celíacos."
+      "8 lugares sin TACC en La Plata, City Bell y Gonnet: 6 figuran como 100% sin TACC y 2 con opciones. Restaurantes, panaderías, pizzas y cafés."
     )
     expect(description).not.toMatch(/verificado/i)
     expect(description).not.toMatch(/certificado/i)
@@ -43,25 +45,41 @@ describe("getCityTitle / getCityDescription", () => {
     const title = getCityTitle(laPlata, { total: 0, dedicatedGf: 0, gfOptions: 0 })
     const description = getCityDescription(laPlata)
     expect(title).toBe("Lugares sin TACC en La Plata — Guía para celíacos")
+    expect(isAbsoluteCityTitle(laPlata, { total: 0, dedicatedGf: 0, gfOptions: 0 })).toBe(false)
     expect(title).not.toMatch(/Dónde comer/i)
     expect(description).toMatch(/Todavía no hay lugares aprobados/)
     expect(description).not.toContain("8")
     expect(description).not.toMatch(/mapa y recomendaciones/i)
   })
 
-  it("Córdoba hub: title mapa y guía; H1 corto; meta sin 100%", () => {
+  it("Córdoba hub: capital en el título y el H1; números cargados", () => {
     const stats = { total: 12, dedicatedGf: 3, gfOptions: 4 }
     const title = getCityTitle(cordoba, stats)
     const description = getCityDescription(cordoba, stats)
-    expect(title).toBe("Dónde comer sin TACC en Córdoba: mapa y guía")
-    expect(getCityH1(cordoba, stats)).toBe("Dónde comer sin TACC en Córdoba")
+    expect(title).toBe("Dónde comer sin TACC en Córdoba capital: 12 lugares")
+    expect(getCityH1(cordoba, stats)).toBe("Dónde comer sin TACC en Córdoba capital")
     expect(title).not.toContain("| CeliMap")
     expect(description).toBe(
-      "Encontrá restaurantes, panaderías y cafés con opciones sin TACC en Córdoba. Mapa colaborativo CeliMap para celíacos."
+      "12 lugares sin TACC en Córdoba capital: 3 figuran como 100% sin TACC y 4 con opciones. Panaderías, restaurantes, cafés y tiendas en el mapa."
     )
     expect(description).not.toMatch(/100%\s*libres de gluten/i)
     expect(description).not.toContain("La Plata")
     expect(description).not.toMatch(/(^|[^0-9])8([^0-9]|$)/)
+  })
+
+  it("con los números de hoy entran en Google y no inventan clasificaciones", () => {
+    const today = [
+      ["la-plata", { total: 43, dedicatedGf: 18, gfOptions: 25 }],
+      ["buenos-aires", { total: 587, dedicatedGf: 113, gfOptions: 474 }],
+      ["cordoba", { total: 57, dedicatedGf: 35, gfOptions: 22 }],
+    ] as const
+    for (const [slug, stats] of today) {
+      expect(getCityTitle(getCityBySlug(slug)!, stats).length).toBeLessThanOrEqual(60)
+      expect(getCityDescription(getCityBySlug(slug)!, stats).length).toBeLessThanOrEqual(160)
+    }
+    expect(getCityDescription(cordoba, { total: 1, dedicatedGf: 0, gfOptions: 0 })).toBe(
+      "1 lugar sin TACC en Córdoba capital. Panaderías, restaurantes, cafés y tiendas en el mapa."
+    )
   })
 
   it("ciudad de nombre largo no hereda copy de La Plata ni | CeliMap", () => {
@@ -186,13 +204,14 @@ describe("P1 copy: Argentina, categorías nacionales y spokes", () => {
     )
   })
 
-  it("BA hub meta sin 100%; anchors CABA; Córdoba spokes sin TACC", () => {
+  it("BA hub dice CABA y los números cargados; anchors CABA; Córdoba spokes sin TACC", () => {
     const baStats = { total: 20, dedicatedGf: 4, gfOptions: 6 }
     expect(getCityDescription(ba, baStats)).toBe(
-      "Encontrá lugares con opciones sin TACC en Buenos Aires / CABA: restaurantes, panaderías y cafés. Mapa colaborativo CeliMap."
+      "20 lugares sin TACC en la Ciudad de Buenos Aires: 4 figuran como 100% sin TACC y 6 con opciones. Buscá en Palermo, Caballito, Belgrano y más barrios."
     )
     expect(getCityDescription(ba, baStats)).not.toMatch(/100%\s*libres de gluten/i)
-    expect(getCityTitle(ba, baStats)).toMatch(/sin TACC/)
+    expect(getCityTitle(ba, baStats)).toBe("Dónde comer sin TACC en CABA: 20 lugares por barrio")
+    expect(getCityH1(ba, baStats)).toBe("Dónde comer sin TACC en CABA")
     expect(getCityTitle(ba, baStats)).not.toContain("| CeliMap")
     expect(getCityCategoryNavLabel("buenos-aires", "restaurantes", "x")).toBe(
       "Restaurantes sin TACC en CABA"

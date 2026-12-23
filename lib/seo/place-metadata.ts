@@ -4,6 +4,7 @@ import { getBaseUrl } from "@/lib/base-url"
 import { formatPlaceAreaLine, getCanonicalPlaceArea } from "@/lib/place-location-display"
 import { getPlacePath } from "@/lib/place-url"
 import { OG_IMAGE, OG_IMAGE_PATH } from "@/lib/seo/og"
+import { placePilotCopy } from "@/lib/seo/pilot-titles"
 import { getPlaceImageUrl } from "@/lib/place-image"
 
 export const PLACE_TYPE_LABELS: Record<string, string> = {
@@ -28,6 +29,7 @@ export type PlaceMetadataInput = {
   province?: string | null
   locality?: string | null
   location?: { lat?: number | null; lng?: number | null } | null
+  openingHours?: string | null
   photos?: string[]
   tags?: string[]
   safetyLevel?: "dedicated_gf" | "gf_options" | "cross_contamination_risk" | "unknown" | null
@@ -135,13 +137,15 @@ export function buildPlaceMetadata(place: PlaceMetadataInput): Metadata {
     _id: place._id ?? place.slug ?? "",
     slug: place.slug,
   })}`
-  const title = buildPlaceTitle(place)
-  const description = buildPlaceDescription(place)
+  // Prueba de títulos en 10 fichas (lib/seo/pilot-titles.ts); el resto, automático.
+  const pilot = placePilotCopy(place)
+  const title = pilot?.title ?? buildPlaceTitle(place)
+  const description = pilot?.description ?? buildPlaceDescription(place)
   const photo = getPlaceImageUrl(place.photos?.[0], "og")
   const ogImage = photo || `${baseUrl}${OG_IMAGE_PATH}`
 
   return {
-    title,
+    title: pilot ? { absolute: title } : title,
     description,
     alternates: { canonical },
     openGraph: {
