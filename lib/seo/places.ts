@@ -4,6 +4,7 @@ import connectDB from "@/lib/mongodb"
 import { Place } from "@/models/Place"
 import { Review } from "@/models/Review"
 import { getReviewStatsFor } from "@/lib/review-stats-index"
+import { getOrSetApiCache } from "@/lib/api-cache"
 import {
   getCityBySlug,
   CATEGORY_SLUG_TO_TYPE,
@@ -252,8 +253,38 @@ const QUALITY_PROJECTION = {
  * - Orden por el puntaje de calidad (foto, ficha completa, rating, reseñas), el mismo
  *   de "Recomendados" en el mapa. Se calcula sobre todos los lugares del tipo (solo
  *   los campos del puntaje) y después se trae la página: la paginación es estable.
+ *
+ * El ranking (todos los lugares del tipo, ordenados) es lo caro: con restaurantes,
+ * ~380 ms por pedido en ?page=N (vigía 30/11, p95 519 ms). Se guarda 15 min con el
+ * tag public:places, que toda escritura de lugares invalida; cada página solo trae
+ * sus 24 lugares. Las reseñas nuevas mueven el orden en la próxima vuelta (15 min).
  */
-export async function getPlacesByCategory(
+const NATIONAL_RANKING_TTL_MS = 15 * 60 * 1000
+
+/** Ids de los lugares del tipo, del mejor puntaje al peor. Plano para la caché (JSON). */
+async function loadNationalCategoryRanking(type: string): Promise<string[]> {
+  const candidates = (await Place.find(buildNationalCategoryMongoQuery(type), QUALITY_PROJECTION).lean()) as any[]
+  const stats = await getReviewStatsFor(candidates.map((p) => p._id))
+  return sortByPlaceQuality(
+    candidates.map((p) => ({ ...p, stats: stats.get(p._id.toString()) }))
+  ).map((p) => p._id.toString())
+}
+
+async function getNationalCategoryRanking(type: string): Promise<string[]> {
+  try {
+    return await getOrSetApiCache(`public:places:national-ranking:${type}`, NATIONAL_RANKING_TTL_MS, () =>
+      loadNationalCategoryRanking(type)
+    )
+  } catch (error) {
+    // Fuera de Next (scripts, tests) unstable_cache no tiene dónde guardar.
+    if (error instanceof Error && error.message.includes("incrementalCache missing")) {
+      return loadNationalCategoryRanking(type)
+    }
+    throw error
+  }
+}
+
+async function loadPlacesByCategory(
   categorySlug: string,
   page = 1
 ): Promise<{ places: PlaceSEO[]; total: number; pages: number }> {
@@ -261,23 +292,25 @@ export async function getPlacesByCategory(
   if (!type) return { places: [], total: 0, pages: 0 }
   if (!(await connectSeoDb())) return EMPTY_PLACE_PAGE
 
-  const query = buildNationalCategoryMongoQuery(type)
-  const candidates = (await Place.find(query, QUALITY_PROJECTION).lean()) as any[]
-  const stats = await getReviewStatsFor(candidates.map((p) => p._id))
-  const ranked = sortByPlaceQuality(
-    candidates.map((p) => ({ ...p, stats: stats.get(p._id.toString()) }))
-  )
+  const ranking = await getNationalCategoryRanking(type)
 
-  const total = ranked.length
+  const total = ranking.length
   const pages = Math.ceil(total / PER_PAGE)
-  const pageIds = ranked.slice((page - 1) * PER_PAGE, page * PER_PAGE).map((p) => p._id)
+  const pageIds = ranking.slice((page - 1) * PER_PAGE, page * PER_PAGE)
   if (pageIds.length === 0) return { places: [], total, pages }
 
-  const docs = (await Place.find({ _id: { $in: pageIds } }, PLACE_SEO_PROJECTION).lean()) as any[]
+  // Solo aprobados: si alguno se despublicó después de armar el ranking, no se muestra.
+  const docs = (await Place.find(
+    { _id: { $in: pageIds }, status: "approved" },
+    PLACE_SEO_PROJECTION
+  ).lean()) as any[]
   const byId = new Map(docs.map((d) => [d._id.toString(), d]))
-  const ordered = pageIds.map((id) => byId.get(id.toString())).filter(Boolean)
+  const ordered = pageIds.map((id) => byId.get(id)).filter(Boolean)
   return { places: await enrichPlacesWithStats(ordered), total, pages }
 }
+
+/** Deduplica generateMetadata + page en el mismo request (antes armaba el ranking dos veces). */
+export const getPlacesByCategory = cache(loadPlacesByCategory)
 
 export async function getPlacesByCategoryAndCity(
   categorySlug: string,

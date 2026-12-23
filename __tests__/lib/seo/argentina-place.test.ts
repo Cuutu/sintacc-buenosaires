@@ -111,11 +111,11 @@ describe("getPlacesByCategory query (hub nacional)", () => {
   it("getPlacesByCategory usa el query AR (no post-filter de 10k docs)", () => {
     const src = readFileSync(path.join(__dirname, "../../../lib/seo/places.ts"), "utf8")
     expect(src).toContain("buildNationalCategoryMongoQuery")
-    const fn = src.slice(src.indexOf("export async function getPlacesByCategory"))
+    const fn = src.slice(src.indexOf("async function loadNationalCategoryRanking"))
     const body = fn.slice(0, fn.indexOf("export async function getPlacesByCategoryAndCity"))
     expect(body).toContain("buildNationalCategoryMongoQuery(type)")
     // El puntaje se calcula con una proyección liviana sobre la misma consulta AR.
-    expect(body).toContain("Place.find(query, QUALITY_PROJECTION)")
+    expect(body).toContain("Place.find(buildNationalCategoryMongoQuery(type), QUALITY_PROJECTION)")
     expect(body).toContain("sortByPlaceQuality(")
   })
 })
