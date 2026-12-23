@@ -1,4 +1,4 @@
-import { LOCALITIES } from "./constants"
+import { pickLocality, type LocalityCandidate } from "./locality-name"
 import { mapboxProximityParam } from "./geo-search-region"
 import { normalizeGoogleMapsUrl } from "./place-research/resolve-maps-url"
 import { parseFormCoords } from "./place-research/maps-location"
@@ -11,32 +11,18 @@ export interface GeocodeResult {
   neighborhood?: string
 }
 
-/** Extrae la localidad (barrio o ciudad) del resultado de Mapbox */
+/** Barrio o ciudad del resultado de Mapbox. La calle nunca cuenta (lib/locality-name.ts). */
 export function extractLocality(
   placeName: string,
   context?: Array<{ id: string; text: string }>
 ): string | undefined {
-  const searchText = placeName.toLowerCase()
-  const contextText = context?.map((c) => c.text.toLowerCase()).join(" ") || ""
-
-  // 1. Matchear contra nuestra lista de localidades (CABA + ciudades Argentina)
-  for (const loc of LOCALITIES) {
-    const locLower = loc.toLowerCase()
-    if (searchText.includes(locLower) || contextText.includes(locLower)) {
-      return loc
-    }
-  }
-
-  // 2. Extraer de Mapbox context: neighborhood, locality o place
-  if (context?.length) {
-    const priority = ["neighborhood", "locality", "place"]
-    for (const type of priority) {
-      const item = context.find((c) => c.id.startsWith(`${type}.`))
-      if (item?.text?.trim()) return item.text.trim()
-    }
-  }
-
-  return undefined
+  const textOf = (type: string) => context?.find((c) => c.id.startsWith(`${type}.`))?.text
+  const typed: LocalityCandidate[] = [
+    { kind: "area", name: textOf("neighborhood") },
+    { kind: "area", name: textOf("locality") },
+    { kind: "city", name: textOf("place") },
+  ]
+  return pickLocality(typed, placeName)
 }
 
 export async function geocodeAddress(address: string): Promise<GeocodeResult | null> {

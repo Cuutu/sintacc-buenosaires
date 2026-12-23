@@ -17,8 +17,21 @@ import { inferSafetyLevel } from "@/components/featured/featured-utils"
 import { canonicalCityPlaceFilter } from "./city-place-match"
 import { escapeRegexLiteral } from "@/lib/chat/regex"
 import { sortByPlaceQuality } from "@/lib/place-quality"
+import { displayableNeighborhoods } from "@/lib/place-location-display"
 
 const PER_PAGE = 24
+
+/** Barrios que se muestran por ciudad, y cuántos se piden para descartar los mal cargados. */
+const TOP_NEIGHBORHOODS = 10
+const NEIGHBORHOOD_CANDIDATES = 60
+
+/** Los barrios con más lugares, sin calles ni códigos postales cargados como barrio. */
+function topNeighborhoods(rows: { _id: string; count: number }[], citySlug: string): { name: string; count: number }[] {
+  return displayableNeighborhoods(
+    rows.map((r) => ({ name: r._id, count: r.count })),
+    citySlug
+  ).slice(0, TOP_NEIGHBORHOODS)
+}
 
 /**
  * Campos que usan normalizePlace e inferSafetyLevel. Antes las landings traían el
@@ -267,10 +280,10 @@ export async function getTopNeighborhoods(citySlug: string): Promise<{ name: str
     { $match: canonicalCityPlaceFilter(city) },
     { $group: { _id: "$neighborhood", count: { $sum: 1 } } },
     { $sort: { count: -1 } },
-    { $limit: 10 },
+    { $limit: NEIGHBORHOOD_CANDIDATES },
   ])
 
-  return agg.map((r: { _id: string; count: number }) => ({ name: r._id, count: r.count }))
+  return topNeighborhoods(agg, citySlug)
 }
 
 export async function getTopPlaces(citySlug: string, limit = 10): Promise<PlaceSEO[]> {
@@ -435,7 +448,7 @@ export async function getCityPageStats(citySlug: string): Promise<CityPageStats>
         neighborhoods: [
           { $group: { _id: "$neighborhood", count: { $sum: 1 } } },
           { $sort: { count: -1 } },
-          { $limit: 10 },
+          { $limit: NEIGHBORHOOD_CANDIDATES },
         ],
         last: [{ $sort: { updatedAt: -1 } }, { $limit: 1 }, { $project: { _id: 0, updatedAt: 1 } }],
       },
@@ -459,10 +472,7 @@ export async function getCityPageStats(citySlug: string): Promise<CityPageStats>
     dedicatedGf: facetCount(row.dedicated),
     gfOptions: facetCount(row.options),
     categories,
-    neighborhoods: (row.neighborhoods as { _id: string; count: number }[]).map((r) => ({
-      name: r._id,
-      count: r.count,
-    })),
+    neighborhoods: topNeighborhoods(row.neighborhoods, citySlug),
     lastUpdated: lastUpdated ? new Date(lastUpdated) : null,
   }
 }

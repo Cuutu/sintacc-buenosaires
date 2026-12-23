@@ -1,4 +1,5 @@
 import { NEIGHBORHOODS } from "@/lib/constants"
+import { isInvalidLocalityName, isKnownCityOutsideCaba } from "@/lib/locality-name"
 import { getCityBySlug } from "@/lib/seo/cities"
 import { getProvinceBySlug } from "@/lib/seo/provinces"
 
@@ -15,6 +16,7 @@ import { getProvinceBySlug } from "@/lib/seo/provinces"
  * 2. Else if neighborhood is a CABA barrio but address/locality name a different
  *    non-CABA city → use that city.
  * 3. Else neighborhood (when not weak / "Otro").
+ *    Weak también: calle con número, código postal o coordenada (lib/locality-name.ts).
  * 4. Else locality display name or parsed city.
  */
 
@@ -74,7 +76,7 @@ function fold(value: string): string {
 
 function isWeakArea(value?: string | null): boolean {
   if (!value?.trim()) return true
-  return WEAK_AREA_RE.test(fold(value))
+  return WEAK_AREA_RE.test(fold(value)) || isInvalidLocalityName(value)
 }
 
 export function isCabaBarrio(name?: string | null): boolean {
@@ -169,6 +171,8 @@ export function parsePlaceAddress(raw: string): ParsedAddress {
     const rest = prefixed ? prefixed[2] : part
     if (prefixed && !postal) postal = prefixed[1]
     if (REGION_RE.test(fold(rest))) continue
+    // "C1016 ACF": el resto del código postal, no una ciudad.
+    if (prefixed && isInvalidLocalityName(rest)) continue
     kept.push(rest)
   }
 
@@ -197,8 +201,28 @@ function provinceLabel(place: PlaceLocationFields): string {
   return ""
 }
 
+/** ¿El barrio cargado es el nombre de otra ciudad en un lugar que está en CABA? */
+export function isCityFromStreetName(place: PlaceLocationFields, area?: string | null): boolean {
+  if (!isKnownCityOutsideCaba(area)) return false
+  const inCaba = coordsInCaba(place.location?.lat, place.location?.lng)
+  return inCaba !== false && (place.province === "caba" || isCabaLocality(place.locality))
+}
+
+/**
+ * Barrios para los listados de una ciudad: sin vacíos, calles, códigos postales ni
+ * regiones, y sin ciudades que en CABA salieron del nombre de una calle.
+ */
+export function displayableNeighborhoods<T extends { name?: string | null }>(rows: T[], citySlug: string): T[] {
+  return rows.filter(({ name }) => {
+    if (isWeakArea(name) || REGION_RE.test(fold(name as string))) return false
+    return !(isCabaLocality(citySlug) && isKnownCityOutsideCaba(name))
+  })
+}
+
 export function getCanonicalPlaceArea(place: PlaceLocationFields): string {
-  const neighborhood = (place.neighborhood || "").trim()
+  const loaded = (place.neighborhood || "").trim()
+  // "Corrientes" en una ficha de CABA salió de la avenida, no de la ciudad.
+  const neighborhood = isCityFromStreetName(place, loaded) ? "" : loaded
   const parsed = parsePlaceAddress(place.addressText || place.address || "")
   const parsedCity = parsed.city
   const localityName = localityDisplay(place.locality)

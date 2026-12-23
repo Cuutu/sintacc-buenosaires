@@ -1,4 +1,4 @@
-import { LOCALITIES } from "@/lib/constants"
+import { foldLocality, pickLocality, type LocalityCandidate } from "@/lib/locality-name"
 
 export interface GooglePlacePrediction {
   placeId: string
@@ -93,36 +93,27 @@ export function normalizeGooglePlaceDetails(
   }
 }
 
+const GOOGLE_AREA_TYPES = ["neighborhood", "sublocality", "sublocality_level_1"]
+
+/** Barrio o ciudad según los componentes con tipo de Google; la calle nunca cuenta (lib/locality-name.ts). */
 export function extractLocalityFromGoogle(
   components: GoogleAddressComponent[] = [],
   fallbackText = ""
 ): string | undefined {
-  const joinedText = [
-    fallbackText,
-    ...components.flatMap((component) => [component.longText, component.shortText]),
+  const nameOf = (type: string) => components.find((item) => item.types?.includes(type))?.longText?.trim()
+  const province = nameOf("administrative_area_level_1")
+  const district = nameOf("administrative_area_level_2")
+  // El partido solo sirve como zona conocida en Buenos Aires (Olivos → Vicente López).
+  const inBuenosAires = foldLocality(province ?? "").includes("buenos aires")
+
+  const typed: LocalityCandidate[] = [
+    ...GOOGLE_AREA_TYPES.map((type) => ({ kind: "area" as const, name: nameOf(type) })),
+    { kind: "city", name: nameOf("locality") },
   ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase()
+  if (inBuenosAires) typed.push({ kind: "district", name: district })
 
-  for (const locality of LOCALITIES) {
-    if (joinedText.includes(locality.toLowerCase())) return locality
-  }
-
-  const priorityTypes = [
-    "neighborhood",
-    "sublocality",
-    "sublocality_level_1",
-    "locality",
-    "administrative_area_level_2",
-    "administrative_area_level_1",
-  ]
-
-  for (const type of priorityTypes) {
-    const component = components.find((item) => item.types?.includes(type))
-    const text = component?.longText?.trim()
-    if (text) return text
-  }
-
-  return undefined
+  return pickLocality(typed, fallbackText) ?? pickLocality([
+    { kind: "district", name: district },
+    { kind: "district", name: province },
+  ])
 }
