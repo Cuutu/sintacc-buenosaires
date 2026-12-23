@@ -24,7 +24,7 @@ export function ContaminationRiskBadge({
       <div
         className={cn(
           "flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-amber-500/60 bg-amber-500/15",
-          "text-amber-700 dark:text-amber-400",
+          "text-amber-800 dark:text-amber-400",
           className
         )}
         role="alert"
@@ -43,7 +43,7 @@ export function ContaminationRiskBadge({
       <div
         className={cn(
           "inline-flex items-center gap-2 px-3 py-1.5 rounded-lg",
-          "bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/40",
+          "bg-amber-500/20 text-amber-800 dark:text-amber-400 border border-amber-500/40",
           "font-medium text-sm",
           className
         )}
@@ -62,7 +62,7 @@ export function ContaminationRiskBadge({
     <span
       className={cn(
         "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium",
-        "bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/40",
+        "bg-amber-500/20 text-amber-800 dark:text-amber-400 border-amber-500/40",
         className
       )}
     >
