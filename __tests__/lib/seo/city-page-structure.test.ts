@@ -24,6 +24,11 @@ describe("city/category page structure — sin FAQs duplicadas", () => {
     )
   })
 
+  it("ciudad + categoría le pasa al bloque el total de la categoría", () => {
+    const src = read("app/sin-gluten/[ciudadSlug]/[categoriaSlug]/category-landing.tsx")
+    expect(src).toContain("getSEOTextBlock(city, categoriaSlug, { ...stats, total })")
+  })
+
   it("buildCityFaqs visible coincide con claims honestos", () => {
     const city = CITIES.find((c) => c.slug === "la-plata")!
     const faqs = buildCityFaqs(city, { total: 3, dedicatedGf: 1, gfOptions: 1 })

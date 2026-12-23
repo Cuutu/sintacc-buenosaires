@@ -1,4 +1,5 @@
-import { getCityBySlug } from "@/lib/seo/cities"
+import { CATEGORIES, CITIES, getCityBySlug } from "@/lib/seo/cities"
+import { getProvinceBySlug } from "@/lib/seo/provinces"
 import {
   getCityTitle,
   getCityDescription,
@@ -7,6 +8,8 @@ import {
   getCategoryDescription,
   getCategoryH1,
   getCategoryIntro,
+  getSEOTextBlock,
+  getProvinceCategoryDescription,
   getCityCategoryNavLabel,
   getArgentinaLandingTitle,
   getArgentinaLandingDescription,
@@ -132,7 +135,7 @@ describe("P1 copy: Argentina, categorías nacionales y spokes", () => {
     )
   })
 
-  it("spoke CABA restaurantes y cafés: title con CABA+Buenos Aires; H1 CABA; slug en intro; sin path caba", () => {
+  it("spoke CABA restaurantes y cafés: title con CABA+Buenos Aires; H1 CABA; intro con el total y sin jerga interna", () => {
     expect(getCategoryTitle(ba, "restaurantes")).toBe(
       "Restaurantes sin TACC en CABA (Buenos Aires)"
     )
@@ -147,8 +150,10 @@ describe("P1 copy: Argentina, categorías nacionales y spokes", () => {
     )
     const introRest = getCategoryIntro(ba, "restaurantes", 9)
     const introCafe = getCategoryIntro(ba, "cafes", 3)
-    expect(introRest).toMatch(/slug buenos-aires/)
-    expect(introCafe).toMatch(/slug buenos-aires/)
+    expect(introRest).toBe(
+      "9 restaurantes con opciones sin TACC en la Ciudad de Buenos Aires, según datos de CeliMap. Confirmá siempre en el local."
+    )
+    expect(introCafe).toMatch(/^3 cafés .*Ciudad de Buenos Aires/)
     expect(introRest).not.toMatch(/\/caba/)
     expect(getCategoryTitle(ba, "restaurantes")).not.toContain("| CeliMap")
   })
@@ -214,5 +219,29 @@ describe("P1 copy: Argentina, categorías nacionales y spokes", () => {
     const mendoza = getCityBySlug("mendoza")!
     expect(getCategoryTitle(mendoza, "restaurantes")).toBe("Restaurantes sin gluten en Mendoza")
     expect(getCategoryH1(mendoza, "restaurantes")).toBe(getCategoryTitle(mendoza, "restaurantes"))
+  })
+})
+
+describe("textos visibles de categoría", () => {
+  it("la intro no muestra jerga interna (slug, hub) en ninguna ciudad", () => {
+    for (const city of CITIES) {
+      for (const cat of CATEGORIES) {
+        expect(getCategoryIntro(city, cat.slug, 5)).not.toMatch(/\b(slug|hub)\b/i)
+      }
+    }
+  })
+
+  it("el bloque de categoría cuenta la categoría y no la ciudad", () => {
+    const ba = getCityBySlug("buenos-aires")!
+    const block = getSEOTextBlock(ba, "heladerias", { total: 4, dedicatedGf: 113, gfOptions: 474 })
+    expect(block).toContain("En esta página ves 4 heladerías")
+  })
+
+  it("CABA no es una provincia en la descripción; las demás sí", () => {
+    const caba = getProvinceCategoryDescription(getProvinceBySlug("caba")!, "heladerias", 4)
+    expect(caba).toContain("4 heladerías sin TACC en la Ciudad de Buenos Aires.")
+    expect(caba).not.toMatch(/provincia/i)
+    const cordoba = getProvinceCategoryDescription(getProvinceBySlug("cordoba")!, "heladerias", 4)
+    expect(cordoba).toContain("en la provincia de Córdoba.")
   })
 })

@@ -198,14 +198,14 @@ export function getCategoryIntro(
     return `${total} ${catName} con opciones sin TACC en Argentina según datos de CeliMap. Filtrá por ciudad; confirmá siempre en el local.`
   }
   if (city?.slug === "buenos-aires" && (categorySlug === "restaurantes" || categorySlug === "cafes")) {
-    return `En CeliMap, CABA usa el slug buenos-aires: esta página lista ${catName} con opciones sin TACC en la Ciudad de Buenos Aires. Confirmá siempre en el local.`
+    return `${total} ${catName} con opciones sin TACC en la Ciudad de Buenos Aires, según datos de CeliMap. Confirmá siempre en el local.`
   }
   if (
     city &&
     CITY_SPOKE_COPY[city.slug]?.[categorySlug] &&
     city.slug !== "buenos-aires"
   ) {
-    return `${total} ${catName} con opciones sin TACC en ${city.name} según datos de CeliMap. Este listado es la categoría; la guía general de la ciudad está en el hub. Confirmá siempre en el local.`
+    return `${total} ${catName} con opciones sin TACC en ${city.name}, según datos de CeliMap. Confirmá siempre en el local.`
   }
   if (city) {
     return `${total} ${catName} en ${city.name} según datos de CeliMap. Confirmá siempre en el local protocolos y contaminación cruzada.`
@@ -352,7 +352,7 @@ export function getProvinceCategoryDescription(
   const cat = getCategoryBySlug(categorySlug)
   const catName = cat?.name ?? categorySlug
   const count = total > 0 ? `${total} ` : ""
-  return `Descubrí ${count}${catName.toLowerCase()} sin TACC en la provincia de ${province.name}. Consultá lugares 100% libres de gluten según la información cargada, opciones sin TACC y reseñas de la comunidad.`
+  return `Descubrí ${count}${catName.toLowerCase()} sin TACC en ${provinceDisplayName(province)}. Consultá lugares 100% libres de gluten según la información cargada, opciones sin TACC y reseñas de la comunidad.`
 }
 
 export function getProvinceSEOTextBlock(

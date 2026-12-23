@@ -141,7 +141,8 @@ export async function CategoryLanding({
         </dl>
       </section>
       <SEOTextBlock
-        content={getSEOTextBlock(city, categoriaSlug, stats)}
+        // "En esta página ves N heladerías": el total de la categoría, no el de la ciudad.
+        content={getSEOTextBlock(city, categoriaSlug, { ...stats, total })}
         className="mt-12"
       />
       {pages > 1 && (
