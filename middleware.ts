@@ -7,6 +7,15 @@ import {
   resolveTopSinGlutenRedirect,
 } from "@/lib/seo/canonical-redirects"
 import { LANDING_VARIANT_SEGMENT } from "@/lib/seo/landing-variants"
+import { SLUG_REDIRECTS_PATH, createSlugRedirectLookup } from "@/lib/seo/place-slug-redirects"
+
+const PLACE_PATTERN = /^\/lugar\/([^/]+)$/
+const findPlaceSlugRedirect = createSlugRedirectLookup(async (origin, signal) => {
+  const res = await fetch(`${origin}${SLUG_REDIRECTS_PATH}`, { signal })
+  if (!res.ok) throw new Error(`redirects ${res.status}`)
+  return res.json()
+})
+
 const CATEGORY_CITY_PATTERN = /^\/([a-z0-9-]+)-sin-gluten\/([a-z0-9-]+)$/i
 const CATEGORY_PATTERN = /^\/([a-z0-9-]+)-sin-gluten$/i
 
@@ -21,6 +30,16 @@ export async function middleware(request: NextRequest) {
       search: request.nextUrl.search,
     })
     return NextResponse.redirect(target, 301)
+  }
+
+  // Ficha renombrada → 308 al slug actual, antes de la caché ISR (lib/seo/place-slug-redirects.ts).
+  const placeSlug = pathname.match(PLACE_PATTERN)?.[1]
+  if (placeSlug) {
+    const target = await findPlaceSlugRedirect(placeSlug, request.nextUrl.origin)
+    if (!target) return NextResponse.next()
+    const url = request.nextUrl.clone()
+    url.pathname = `/lugar/${target}`
+    return NextResponse.redirect(url, 308)
   }
 
   if (pathname.startsWith("/admin")) {
@@ -73,7 +92,7 @@ export async function middleware(request: NextRequest) {
   return NextResponse.next()
 }
 
-// Vercel cobra cada invocación: correr solo donde alguna rama de arriba hace algo.
+// Correr solo donde alguna rama de arriba hace algo.
 // Si agregás una rama, sumala acá (__tests__/middleware-matcher.test.ts lo controla).
 export const config = {
   matcher: [
@@ -82,6 +101,8 @@ export const config = {
       source: "/((?!_next|api|.*\\..*).*)",
       has: [{ type: "host", value: "celimap\\.com\\.ar" }],
     },
+    // Fichas: slugs viejos.
+    "/lugar/((?!.*\\..*)[^/]+)",
     // /admin*, /listas/privadas* y URLs viejas "*-sin-gluten" (incluye top-sin-gluten-*).
     // [sS][iI]… porque los patrones de arriba son case-insensitive (/i).
     "/((?!_next|api|.*\\..*)(?:admin|listas/privadas|[^/]*-[sS][iI][nN]-[gG][lL][uU][tT][eE][nN]).*)",

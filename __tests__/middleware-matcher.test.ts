@@ -33,6 +33,7 @@ describe("middleware matcher", () => {
     "/top-sin-gluten-caba",
     "/TOP-SIN-GLUTEN-CABA",
     "/top-sin-gluten/ciudad/caba",
+    "/lugar/rojas-gluten-free-caballito",
   ])("corre en %s", (path) => {
     expect(runs(path)).toBe(true)
   })
@@ -41,7 +42,9 @@ describe("middleware matcher", () => {
     "/",
     "/mapa",
     "/explorar",
-    "/lugar/rojas-gluten-free-caballito",
+    "/lugar",
+    "/lugar/foto.png",
+    "/lugar/a/b",
     "/sin-gluten/caba",
     "/sin-gluten/caba/restaurantes",
     "/sin-gluten/provincia/buenos-aires",
